@@ -74,3 +74,56 @@ function mount(board){var ov=null,st={mode:'tom',from:'',to:'',cat:'all',rows:nu
  board.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('#cb-ahead');if(b)open();});var sx=document.createElement('style');sx.textContent='.cb-tiles .cb-top #cb-ahead{grid-column:1/3;grid-row:4}';board.appendChild(sx);}
 var board=document.getElementById('cbw-board');if(board)mount(board);
 })();
+
+/* ===== Barkboard health light ===== */
+;(function(){
+var H=window.__cbHL=window.__cbHL||{ok:0,bad:0,why:'',t0:Date.now()};
+function pad2(n){return('0'+n).slice(-2);}
+function today(){var o={};new Intl.DateTimeFormat('en-US',{timeZone:'America/Phoenix',year:'numeric',month:'numeric',day:'numeric'}).formatToParts(new Date()).forEach(function(x){o[x.type]=x.value});return pad2(o.month)+'/'+pad2(o.day)+'/'+o.year;}
+function hm(ms){return new Date(ms).toLocaleTimeString('en-US',{timeZone:'America/Phoenix',hour:'numeric',minute:'2-digit'});}
+function good(){H.ok=Date.now();H.bad=0;H.why='';}
+function fail(w){H.bad=Date.now();H.why=w||'';}
+var of=window.fetch;
+if(of&&!of.__cbHL){
+ var nf=function(u,o){
+  var url=typeof u==='string'?u:(u&&u.url)||'',kind=/reports\/services_by_date/.test(url)?'s':/reports\/reservations_by_date_range_data/.test(url)?'r':'';
+  var p=of.apply(this,arguments);
+  if(kind){
+   var body='';try{body=decodeURIComponent(String(o&&o.body||'')).replace(/\+/g,' ');}catch(e){}
+   var td=today();
+   if(body.indexOf('date_from='+td)>-1&&body.indexOf('date_to='+td)>-1){
+    p.then(function(r){
+     try{
+      if(/auth\/login/.test(r.url||'')){fail('signed out');return;}
+      if(!r.ok){fail('Gingr error '+r.status);return;}
+      var c=r.clone();
+      if(kind==='r'){c.text().then(function(x){try{var j=JSON.parse(x);if(j&&j.results){good();}else{fail('signed out');}}catch(e){fail('signed out');}}).catch(function(){fail('no reply');});}
+      else{good();}
+     }catch(e){}
+    },function(){fail('no connection');});
+   }
+  }
+  return p;
+ };
+ nf.__cbHL=1;window.fetch=nf;
+}
+function chip(){
+ var up=document.getElementById('cb-upd');if(!up||!up.parentNode)return null;
+ var c=document.getElementById('cb-hl');
+ if(!c){c=document.createElement('div');c.id='cb-hl';c.style.cssText='display:inline-block;margin-top:3px;padding:2px 10px;border-radius:12px;font:bold 18px Arial,sans-serif;white-space:nowrap;border:2px solid #fff';up.parentNode.appendChild(c);}
+ return c;
+}
+function draw(){
+ if(!document.getElementById('cbw-board')){clearInterval(window.__cbHLT);var x=document.getElementById('cb-hl');if(x&&x.parentNode)x.parentNode.removeChild(x);return;}
+ var c=chip();if(!c)return;
+ var now=Date.now(),sy=document.getElementById('cb-sy'),syBad=!!(sy&&/cannot reach/i.test(sy.textContent||'')),txt,bg,fg;
+ if(!H.ok&&!H.bad){txt='● Checking Gingr…';bg='#999';fg='#fff';}
+ else if(H.bad&&H.bad>=H.ok){txt='● Can’t reach Gingr'+(H.why?' ('+H.why+')':'')+(H.ok?' – showing '+hm(H.ok)+' data':'');bg='#c62828';fg='#fff';}
+ else if(now-H.ok>5*60000){txt='● No update since '+hm(H.ok);bg='#FFDE17';fg='#4a3f00';}
+ else{txt='● Gingr connected';bg='#2e7d32';fg='#fff';}
+ if(syBad){txt+=' · sign-offs not syncing';if(bg==='#2e7d32'){bg='#FFDE17';fg='#4a3f00';}}
+ if(c.textContent!==txt)c.textContent=txt;c.style.background=bg;c.style.color=fg;
+}
+if(window.__cbHLT)clearInterval(window.__cbHLT);
+window.__cbHLT=setInterval(draw,5000);draw();
+})();
