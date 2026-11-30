@@ -340,6 +340,7 @@ if(of&&!of.__cbHL){
  };
  nf.__cbHL=1;window.fetch=nf;
 }
+function sync(bad,off){var b=document.getElementById('cb-hs'),up=document.getElementById('cb-upd');if(!bad){if(b&&b.parentNode)b.parentNode.removeChild(b);return;}if(!up||!up.parentNode)return;if(!b){b=document.createElement('div');b.id='cb-hs';b.style.cssText='display:block;margin-top:4px;padding:4px 12px;border-radius:12px;font:bold 16px Arial,sans-serif;background:#c62828;color:#fff;border:2px solid #fff;cursor:pointer;animation:cbhl 1.2s infinite';var st=document.createElement('style');st.textContent='@keyframes cbhl{50%{opacity:.5}}';b.appendChild(st);var s=document.createElement('span');s.id='cb-hst';b.appendChild(s);b.addEventListener('click',function(){var z=document.getElementById('cb-sy');if(z)z.click();});up.parentNode.appendChild(b);}var t=document.getElementById('cb-hst'),m=off?'⚠ SIGN-OFFS NOT SHARED – tap to fix':'⚠ SIGN-OFFS NOT SYNCING – tap to fix';if(t&&t.textContent!==m)t.textContent=m;}
 function chip(){
  var up=document.getElementById('cb-upd');if(!up||!up.parentNode)return null;
  var c=document.getElementById('cb-hl');
@@ -349,12 +350,12 @@ function chip(){
 function draw(){
  if(!document.getElementById('cbw-board')){clearInterval(window.__cbHLT);var x=document.getElementById('cb-hl');if(x&&x.parentNode)x.parentNode.removeChild(x);return;}
  var c=chip();if(!c)return;
- var now=Date.now(),sy=document.getElementById('cb-sy'),syBad=!!(sy&&/cannot reach/i.test(sy.textContent||'')),txt,bg,fg;
+ var now=Date.now(),sy=document.getElementById('cb-sy'),syTxt=sy?(sy.textContent||''):'',syBad=!!(sy&&(/cannot reach/i.test(syTxt)||/^\s*off/i.test(syTxt))),txt,bg,fg;
  if(!H.ok&&!H.bad){txt='● Checking Gingr…';bg='#999';fg='#fff';}
  else if(H.bad&&H.bad>=H.ok){txt='● Can’t reach Gingr'+(H.why?' ('+H.why+')':'')+(H.ok?' – showing '+hm(H.ok)+' data':'');bg='#c62828';fg='#fff';}
  else if(now-H.ok>5*60000){txt='● No update since '+hm(H.ok);bg='#FFDE17';fg='#4a3f00';}
  else{txt='● Gingr connected';bg='#2e7d32';fg='#fff';}
- if(syBad){txt+=' · sign-offs not syncing';if(bg==='#2e7d32'){bg='#FFDE17';fg='#4a3f00';}}
+ sync(syBad,/^\s*off/i.test(syTxt));
  if(c.textContent!==txt)c.textContent=txt;c.style.background=bg;c.style.color=fg;
 }
 if(window.__cbHLT)clearInterval(window.__cbHLT);
