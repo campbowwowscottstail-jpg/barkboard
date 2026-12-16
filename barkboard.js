@@ -241,7 +241,7 @@ document.head.appendChild(st);
    This layer only READS what it shows and redraws it. Sign-offs are done on the tablet. */
 ;(function(){try{
 var CSS='@import url("https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Jost:wght@400;500;600;700&display=swap");'
-+'#cbs-ov{--u:calc(100vw/1920);position:absolute;left:0;top:0;right:0;bottom:{{28}};z-index:3;background:#fff;display:grid;grid-template-columns:clamp(340px,22vw,480px) minmax(0,1fr) minmax(0,1fr) {{400}};gap:{{12}};padding:{{12}};font-family:Jost,"Trebuchet MS",Arial,sans-serif;color:#E6EEF4;overflow:hidden}'
++'#cbw-board,#cbs-ov{--u:calc(100vw/1920)}#cbs-ov{position:absolute;left:0;top:0;right:0;bottom:{{28}};z-index:3;background:#fff;display:grid;grid-template-columns:clamp(340px,22vw,480px) minmax(0,1fr) minmax(0,1fr) {{400}};gap:{{12}};padding:{{12}};font-family:Jost,"Trebuchet MS",Arial,sans-serif;color:#E6EEF4;overflow:hidden}'
 +'#cbs-ov *{box-sizing:border-box}'
 +'#cbs-ov .lc{background:#1F4A6C;border-radius:{{18}};padding:{{14}};display:flex;flex-direction:column;gap:{{10}};min-height:0;overflow:hidden}'
 +'#cbs-ov .lc h1{margin:0;font:700 {{28}}/1.1 Fredoka,sans-serif;color:#fff}#cbs-ov .lc h1 small{display:block;font:600 {{15}} Jost,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#CFE0EC;margin-top:{{4}}}'
@@ -275,7 +275,7 @@ var CSS='@import url("https://fonts.googleapis.com/css2?family=Fredoka:wght@500;
 +'#cbs-ov .t{font:600 {{19}} Jost,sans-serif;color:#E6EEF4;white-space:nowrap;flex:none}#cbs-ov .t.late{color:#FF8A8A}'
 +'#cbs-ov .xl{grid-column:2/4;display:flex;flex-direction:column;min-height:0}'
 +'#cbs-ov .fv{grid-column:2/5;border-radius:{{18}};overflow:hidden;min-height:0;background:#E8700A}#cbs-ov .fv .cb-fr{height:100%;overflow:auto;border-radius:0}'
-+'#cbw-board{overflow:hidden!important}#cbw-board .cb-wrap{visibility:hidden;height:0!important;overflow:hidden!important}#cbs-ov .pn{min-height:{{110}}}#cbs-ov .lc .cb-tiles{flex:1;min-height:0;overflow:hidden}#cbs-ov .lc .cb-tiles>*{flex-shrink:1}#cbs-ov .lc2{display:flex;gap:{{6}};flex-wrap:wrap}#cbw-board .cb-legend{visibility:visible;position:fixed;left:0;right:0;bottom:0;z-index:4;background:#fff;padding:{{5}} {{12}};font-size:{{11}};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;height:{{26}}}#cbs-ov .cb-tiles{color:#58595B}';
++'#cbw-board{overflow:hidden!important}#cbw-board .cb-wrap{visibility:hidden;height:0!important;overflow:hidden!important}#cbs-ov .pn{min-height:{{110}}}#cbs-ov .lc{overflow:hidden}#cbs-ov .lc .cb-tiles{flex:none;width:400px;overflow:visible;zoom:1}#cbs-ov .lc .cb-tiles>*{flex-shrink:1}#cbs-ov .lc2{display:flex;gap:{{6}};flex-wrap:wrap}#cbw-board .cb-legend{visibility:visible;position:fixed;left:0;right:0;bottom:0;z-index:4;background:#fff;padding:{{5}} {{12}};font-size:{{11}};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;height:{{26}}}#cbs-ov .cb-tiles{color:#58595B}';
 function sc(s){return s.replace(/\{\{(\d+)\}\}/g,function(m,n){return"calc(var(--u)*"+n+")"})}
 var view="board",open=false,last="",root=null;
 function esc(x){return String(x==null?"":x).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
@@ -323,7 +323,8 @@ function build(){var B0=document.getElementById("cbw-board");if(!B0)return;var B
  else{h=left+'<div class="col">'+panel("#5CB3E6","Baths today",baths)+'</div><div class="col">'+panel("#F2B24C","Enrichments &middot; standard",std)
   +'<div class="bar tp" data-x="1" style="--c:#C79BEB"><span>Premium enrichments<small>'+pdone+'/'+prem.length+' done &middot; tap</small></span><b>'+prem.length+'</b></div>'
   +'<div class="bar" style="--c:#F28CB1"><span>Treat of the month</span><b>'+esc(tbn)+'</b></div></div>'+right(intHtml,bhHtml,xfHtml,ints,bh,tbn)}
- if(h!==last){last=h;root.innerHTML=h}}
+ if(h!==last){last=h;root.innerHTML=h}fit(root)}
+function fit(root){try{var lc=root.querySelector('.lc'),t=lc&&lc.querySelector('.cb-tiles');if(!t)return;t.style.zoom=1;var used=0,k=lc.children;for(var i=0;i<k.length;i++)if(k[i]!==t)used+=k[i].offsetHeight+6;var cs=getComputedStyle(lc),aw=lc.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight),ah=lc.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom)-used-4,z=Math.min(aw/t.offsetWidth,ah/t.scrollHeight);if(!(z>0))z=0.5;t.style.zoom=Math.min(z,1.3)}catch(e){}}
 function right(intHtml,bhHtml,xfHtml,ints,bh){return'<div class="col"><div class="pn" style="--c:#6FD39A;flex:'+Math.max(ints.length,1)+' 1 0"><div class="ph"><span>Interviews</span><b>'+ints.length+'</b></div><div class="bd1"><div class="rows'+(ints.length>4?' cp':'')+'">'+intHtml+'</div></div></div><div class="pn" style="--c:#E8806F;flex:'+Math.max(bh.length,2)+' 1 0"><div class="ph"><span>Going home</span><b>'+bh.length+'</b></div><div class="bd1"><div class="rows'+(bh.length>9?' cp':'')+'">'+bhHtml+'</div></div></div>'+xfHtml+'</div>'}
 function click(id){var e=document.getElementById(id);if(e)e.click()}
 function ensure(){var B=document.getElementById("cbw-board");if(!B)return;
