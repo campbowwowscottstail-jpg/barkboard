@@ -114,19 +114,20 @@
     'th{font-size:12px;color:#6b6767;text-transform:uppercase}th.day{text-align:center;color:#2c2a2a;font-size:13px}' +
     '.b{border-left:2px solid #ddd}.z{color:#6b6767;font-size:14px}.m td{font-weight:700;font-size:19px;border-top:2px solid #ddd}' +
     '.s{font-size:13px;color:#6b6767;margin:6px 2px}.warn{background:#fff3cd;border-radius:10px;padding:8px 10px;margin:0 0 6px;font-size:14px}' +
-    '.e{background:#fff;border-radius:12px;padding:12px;color:#b42318}</style>';
+    '.e{background:#fff;border-radius:12px;padding:12px;color:#b42318}' +
+    'th.a,td.a{background:#87B3D1;color:#fff;font-weight:700;text-align:center;border-top-color:#a9c9e0}</style>';
 
   var LINES = [['Dogs booked', 'd', 'total', 'm'], ['Here now', 'd', 'here'], ['Boarding', 'd', 'board'], ['Daycare', 'd', 'day'], ['Interviews', 'd', 'intv'],
     ['Boarders in', 'd', 'in'], ['Boarders out', 'd', 'out'], ['Services', 's', 'Services', 'm'], ['Baths', 's', 'Baths'], ['Enrichments', 's', 'Enrichments'],
     ['Treats', 's', 'Treats'], ['Nails', 's', 'Nails'], ['Other', 's', 'Other']];
 
   function cells(c, split, blank) {
-    if (!c || blank) return '<td class="b">–</td><td class="z">–</td><td class="z">–</td>';
-    return '<td class="b"><b>' + c.t + '</b></td><td class="z">' + (split ? c.L : '–') + '</td><td class="z">' + (split ? c.S : '–') + '</td>';
+    if (!c || blank) return '<td class="b a">–</td><td class="z">–</td><td class="z">–</td>';
+    return '<td class="b a"><b>' + c.t + '</b></td><td class="z">' + (split ? c.L : '–') + '</td><td class="z">' + (split ? c.S : '–') + '</td>';
   }
   function table(days, data, split) {
     var h = '<table><tr><th></th>' + days.map(function (d, i) { return '<th class="day b" colspan="3">' + (i ? 'Tmrw ' : 'Today ') + nice(d).replace(/^\w+, /, '') + '</th>'; }).join('') + '</tr>' +
-      '<tr><th></th>' + days.map(function () { return '<th class="b">All</th><th>Lg</th><th>Sm</th>'; }).join('') + '</tr>';
+      '<tr><th></th>' + days.map(function () { return '<th class="b a">All</th><th>Lg</th><th>Sm</th>'; }).join('') + '</tr>';
     LINES.forEach(function (l) {
       h += '<tr' + (l[3] ? ' class="m"' : '') + '><td>' + l[0] + '</td>' + days.map(function (day, i) {
         var group = (data[day] || {})[l[1]];
