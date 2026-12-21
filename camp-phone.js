@@ -32,28 +32,51 @@
   }
 
   function stamp(v) { v = +v; return v > 1e12 ? v : v * 1000; }
+  function nameKey(dog, last) { return (String(dog) + '|' + String(last)).toLowerCase().replace(/\s+/g, ' ').trim(); }
+
+  // Large / Small comes from the Size Group icon on each dog, the same one the Barkboard uses.
+  function sizes(rows) {
+    var ids = {}; rows.forEach(function (r) { ids[r.a_id] = 1; });
+    var list = Object.keys(ids).map(Number); if (!list.length) return Promise.resolve({});
+    return post('/dashboard/get_icons', 'animal_ids=' + encodeURIComponent(JSON.stringify(list)) + '&owner_ids=%5B%5D').then(function (t) {
+      var animals = (JSON.parse(t).data || {}).animals || {}, out = {};
+      Object.keys(animals).forEach(function (id) {
+        (animals[id].icons || []).forEach(function (i) {
+          if (String(i.color_label_template_group_id) !== '228' && !/size group/i.test(i.group_name || '')) return;
+          var title = i.title || '';
+          if (/small|tea/i.test(title)) out[id] = 'S'; else if (/large/i.test(title)) out[id] = 'L';
+        });
+      });
+      return out;
+    });
+  }
+
+  function count() { return { t: 0, L: 0, S: 0 }; }
+  function add(c, size) { c.t++; if (size) c[size]++; }
+
   // Each dog once per day; boarding wins over day camp over interview. Checkout day counts.
-  function dogs(rows, day) {
+  function dogs(rows, day, size) {
     var rank = { board: 3, day: 2, intv: 1 }, seen = {};
     rows.forEach(function (r) {
       var kind = /Boarding/i.test(r.type) ? 'board' : /Day Camp/i.test(r.type) ? 'day' : /Interview/i.test(r.type) ? 'intv' : '';
       if (!kind) return;
       var a = iso(stamp(r.start_date_sort || r.start_date)), b = iso(stamp(r.end_date_sort || r.end_date));
       if (day < a || day > b) return;
-      var s = seen[r.a_id] || (seen[r.a_id] = { kind: kind, here: false, in: false, out: false });
+      var s = seen[r.a_id] || (seen[r.a_id] = { kind: kind });
       if (rank[kind] > rank[s.kind]) s.kind = kind;
       if (r.check_in_stamp && !r.check_out_stamp) s.here = true;
       if (kind === 'board') { if (a === day) s.in = true; if (b === day) s.out = true; }
     });
-    var n = { total: 0, board: 0, day: 0, intv: 0, here: 0, in: 0, out: 0 };
-    Object.keys(seen).forEach(function (k) {
-      var s = seen[k]; n.total++; n[s.kind]++;
-      if (s.here) n.here++; if (s.in) n.in++; if (s.out) n.out++;
+    var n = { total: count(), board: count(), day: count(), intv: count(), here: count(), in: count(), out: count() };
+    Object.keys(seen).forEach(function (id) {
+      var s = seen[id], z = size[id];
+      add(n.total, z); add(n[s.kind], z);
+      ['here', 'in', 'out'].forEach(function (k) { if (s[k]) add(n[k], z); });
     });
     return n;
   }
 
-  function services(camp, from, to) {
+  function services(camp, from, to, sizeByName) {
     var q = new URLSearchParams();
     q.set('date_from', mdy(from)); q.set('date_to', mdy(to)); q.append('locations[]', camp.id);
     q.set('service_type', 'addl_services'); q.set('type', 'scheduled'); q.set('checked_out', '1');
@@ -63,7 +86,7 @@
         return [].some.call(t.querySelectorAll('th'), function (h) { return h.textContent.trim() === 'Scheduled At'; });
       })[0];
       var out = {};
-      [from, to].forEach(function (d) { out[d] = { Baths: 0, Enrichments: 0, Treats: 0, Nails: 0, Other: 0 }; });
+      [from, to].forEach(function (d) { out[d] = {}; ['Services', 'Baths', 'Enrichments', 'Treats', 'Nails', 'Other'].forEach(function (k) { out[d][k] = count(); }); });
       if (!table) return out;
       [].forEach.call(table.querySelectorAll('tbody tr'), function (tr) {
         var td = tr.querySelectorAll('td'); if (td.length < 12) return;
@@ -73,48 +96,85 @@
         var day = m[3] + '-' + ('0' + m[1]).slice(-2) + '-' + ('0' + m[2]).slice(-2);
         if (!out[day] || /Interview/i.test(svc)) return;
         var cat = /^Bath/i.test(svc) ? 'Baths' : /Nail/i.test(svc) ? 'Nails' : /Enrichment \| Treat/i.test(svc) ? 'Treats' : /^Enrichment/i.test(svc) ? 'Enrichments' : 'Other';
-        out[day][cat]++;
+        var dog = td[3].textContent.replace(/\s+/g, ' ').replace(/\s*\(.*$/, '').trim();
+        var own = td[4].textContent.replace(/\s+/g, ' ').trim(), last = own.indexOf(',') > -1 ? own.split(',')[0] : own.split(' ').pop();
+        var z = sizeByName[nameKey(dog, last)];
+        add(out[day][cat], z); add(out[day].Services, z);
       });
       return out;
     });
   }
 
-  var css = '<style>*{box-sizing:border-box}.w{font:17px/1.35 -apple-system,Arial,sans-serif;color:#2c2a2a;padding:0 12px 40px;max-width:560px;margin:0 auto}' +
+  var css = '<style>*{box-sizing:border-box}.w{font:16px/1.35 -apple-system,Arial,sans-serif;color:#2c2a2a;padding:0 10px 40px;max-width:560px;margin:0 auto}' +
     '.top{position:sticky;top:0;background:#f4f1ea;display:flex;gap:8px;align-items:center;padding:12px 0}.top b{flex:1;font-size:24px;color:#9E1B32}' +
     'button{font:600 16px -apple-system,Arial,sans-serif;background:#fff;color:#9E1B32;border:1px solid #9E1B32;border-radius:10px;min-height:42px;padding:6px 14px}' +
     'h2{font-size:20px;margin:16px 0 6px;color:#fff;background:#9E1B32;border-radius:10px;padding:8px 12px}' +
-    '.g{display:grid;grid-template-columns:1fr 1fr;gap:8px}.c{background:#fff;border-radius:12px;padding:10px;min-width:0}' +
-    '.d{font-size:13px;font-weight:700;color:#6b6767;text-transform:uppercase}.n{font-size:46px;font-weight:700;line-height:1.1}.s{font-size:13px;color:#6b6767}' +
-    '.r{display:flex;justify-content:space-between;border-top:1px solid #eee;padding:3px 0;font-size:15px}.h{font-weight:700;border-top:2px solid #ddd;margin-top:6px}' +
+    'table{width:100%;border-collapse:collapse;background:#fff;border-radius:12px;overflow:hidden;font-variant-numeric:tabular-nums}' +
+    'th,td{text-align:right;padding:5px 4px;border-top:1px solid #eee}th:first-child,td:first-child{text-align:left;padding-left:8px}' +
+    'th{font-size:12px;color:#6b6767;text-transform:uppercase}th.day{text-align:center;color:#2c2a2a;font-size:13px}' +
+    '.b{border-left:2px solid #ddd}.z{color:#6b6767;font-size:14px}.m td{font-weight:700;font-size:19px;border-top:2px solid #ddd}' +
+    '.s{font-size:13px;color:#6b6767;margin:6px 2px}.warn{background:#fff3cd;border-radius:10px;padding:8px 10px;margin:0 0 6px;font-size:14px}' +
     '.e{background:#fff;border-radius:12px;padding:12px;color:#b42318}</style>';
 
-  function row(label, v, cls) { return '<div class="r' + (cls ? ' ' + cls : '') + '"><span>' + label + '</span><b>' + v + '</b></div>'; }
-  function card(label, day, d, s, isToday) {
-    var total = s.Baths + s.Enrichments + s.Treats + s.Nails + s.Other;
-    return '<div class="c"><div class="d">' + label + ' · ' + nice(day) + '</div><div class="n">' + d.total + '</div>' +
-      '<div class="s">dogs booked' + (isToday ? ' · ' + d.here + ' here now' : '') + '</div>' +
-      row('Boarding', d.board) + row('Daycare', d.day) + row('Interviews', d.intv) +
-      row('Boarders in', d.in) + row('Boarders out', d.out) +
-      row('Services', total, 'h') + row('Baths', s.Baths) + row('Enrichments', s.Enrichments) + row('Treats', s.Treats) +
-      (s.Nails ? row('Nails', s.Nails) : '') + (s.Other ? row('Other', s.Other) : '') + '</div>';
+  var LINES = [['Dogs booked', 'd', 'total', 'm'], ['Here now', 'd', 'here'], ['Boarding', 'd', 'board'], ['Daycare', 'd', 'day'], ['Interviews', 'd', 'intv'],
+    ['Boarders in', 'd', 'in'], ['Boarders out', 'd', 'out'], ['Services', 's', 'Services', 'm'], ['Baths', 's', 'Baths'], ['Enrichments', 's', 'Enrichments'],
+    ['Treats', 's', 'Treats'], ['Nails', 's', 'Nails'], ['Other', 's', 'Other']];
+
+  function cells(c, split, blank) {
+    if (!c || blank) return '<td class="b">–</td><td class="z">–</td><td class="z">–</td>';
+    return '<td class="b"><b>' + c.t + '</b></td><td class="z">' + (split ? c.L : '–') + '</td><td class="z">' + (split ? c.S : '–') + '</td>';
+  }
+  function table(days, data, split) {
+    var h = '<table><tr><th></th>' + days.map(function (d, i) { return '<th class="day b" colspan="3">' + (i ? 'Tmrw ' : 'Today ') + nice(d).replace(/^\w+, /, '') + '</th>'; }).join('') + '</tr>' +
+      '<tr><th></th>' + days.map(function () { return '<th class="b">All</th><th>Lg</th><th>Sm</th>'; }).join('') + '</tr>';
+    LINES.forEach(function (l) {
+      h += '<tr' + (l[3] ? ' class="m"' : '') + '><td>' + l[0] + '</td>' + days.map(function (day, i) {
+        var group = (data[day] || {})[l[1]];
+        return cells(group && group[l[2]], l[1] === 'd' || split, l[2] === 'here' && i > 0);
+      }).join('') + '</tr>';
+    });
+    return h + '</table>';
+  }
+
+  // The last good pull for each camp is kept on this phone.
+  function saved(camp) { try { return JSON.parse(localStorage.getItem('campglance:' + camp.id)) || null; } catch (e) { return null; } }
+  function keep(camp, v) { try { localStorage.setItem('campglance:' + camp.id, JSON.stringify(v)); } catch (e) {} }
+  function clock(ms) { return new Date(ms).toLocaleString('en-US', { timeZone: 'America/Phoenix', weekday: 'short', hour: 'numeric', minute: '2-digit' }); }
+
+  function show(camp, el, days) {
+    reservations(camp, days[0], days[1]).then(function (rows) {
+      return sizes(rows).then(function (size) {
+        var byName = {}; rows.forEach(function (r) { if (size[r.a_id]) byName[nameKey(r.a_first || '', r.o_last || '')] = size[r.a_id]; });
+        return services(camp, days[0], days[1], byName).then(function (sv) {
+          var data = {}, note = '';
+          if (rows.length) {
+            days.forEach(function (d) { data[d] = { d: dogs(rows, d, size), s: sv[d] }; });
+            keep(camp, { at: Date.now(), data: data });
+            var n = data[days[0]].d.total, unsized = n.t - n.L - n.S;
+            if (unsized) note = '<div class="s">' + unsized + ' of today\'s dogs have no size tag.</div>';
+            el.innerHTML = table(days, data, true) + note;
+            return;
+          }
+          // Gingr sends no dogs for a camp you are not switched to; services still come through.
+          var old = saved(camp);
+          days.forEach(function (d) { data[d] = { d: old && old.data[d] ? old.data[d].d : null, s: sv[d] }; });
+          el.innerHTML = '<div class="warn">' + (old ? 'Dog counts saved ' + clock(old.at) + '. ' : 'No dog counts saved yet. ') +
+            'Switch Gingr to ' + camp.name + ' and tap Camp to update.</div>' + table(days, data, false);
+        });
+      });
+    }).catch(function (e) {
+      el.innerHTML = '<div class="e">Could not load. ' + String(e.message).replace(/[<>&]/g, '') + '</div>';
+    });
   }
 
   function load() {
-    var today = iso(Date.now()), tomorrow = iso(Date.now() + 864e5);
+    var days = [iso(Date.now()), iso(Date.now() + 864e5)];
     root.innerHTML = css + '<div class="w"><div class="top"><b>Camp glance</b><button id="f">Refresh</button><button id="x">Close</button></div>' +
       CAMPS.map(function (c) { return '<h2>' + c.name + '</h2><div id="c' + c.id + '">Loading…</div>'; }).join('') +
-      '<p class="s">Live from Gingr at ' + new Date().toLocaleTimeString('en-US', { timeZone: 'America/Phoenix', hour: 'numeric', minute: '2-digit' }) + '. A dog counts once per day.</p></div>';
+      '<p class="s">Pulled from Gingr at ' + clock(Date.now()) + '. A dog counts once per day.</p></div>';
     root.getElementById('f').onclick = load;
     root.getElementById('x').onclick = function () { box.remove(); };
-    CAMPS.forEach(function (c) {
-      var el = root.getElementById('c' + c.id);
-      Promise.all([reservations(c, today, tomorrow), services(c, today, tomorrow)]).then(function (a) {
-        el.className = 'g';
-        el.innerHTML = card('Today', today, dogs(a[0], today), a[1][today], true) + card('Tmrw', tomorrow, dogs(a[0], tomorrow), a[1][tomorrow], false);
-      }).catch(function (e) {
-        el.innerHTML = '<div class="e">Could not load. ' + String(e.message).replace(/[<>&]/g, '') + '</div>';
-      });
-    });
+    CAMPS.forEach(function (c) { show(c, root.getElementById('c' + c.id), days); });
   }
   load();
 })();
