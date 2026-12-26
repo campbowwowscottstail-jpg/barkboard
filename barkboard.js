@@ -71,7 +71,7 @@ var L=cbsOutList(),IC={belong:"BTF",ohd:"OHD",cabin:"CC"},EX={belong:"Belongings
 var XT=cbsXfToday().slice().sort(function(a,b){return(cbsXfDone(a,N)?1:0)-(cbsXfDone(b,N)?1:0)}),LS=cbsLsList(e).sort(function(a,b){return(N(cbsLsKey(a))?1:0)-(N(cbsLsKey(b))?1:0)});
 window.__cbsLsN=LS.filter(function(x){return!N(cbsLsKey(x))}).length;window.__cbsHasG=!(!XT.length&&!LS.length);
 var SH={belong:"Belongings",ohd:"Happy Dog",cabin:"Cabin cleaned"};
-var h='<div class="cb-frh cbg-h"><span>Boarders going home</span><span class="cbg-lgi">'+L.map(function(p){return"<b>"+IC[p[0]]+"</b>"+SH[p[0]]}).join("")+"<u>green = done</u></span><em>"+W.length+"</em></div>";
+var h='<div class="cb-frh cbg-h"><span>Boarders going home</span><span class="cbg-lgi">'+L.map(function(p){return"<span><b>"+IC[p[0]]+"</b>"+SH[p[0]]+"</span>"}).join("")+"<u>green = done</u></span><em>"+W.length+"</em></div>";
 var more=XT.length||LS.length;
 if(!W.length&&!more)return h+'<div class="cb-frb"><div class="cb-fre">No boarders leaving today.</div></div>';
 function rowOf(id){return(e.rows||[]).filter(function(r){return String(r.id)===String(id)})[0]}
@@ -844,5 +844,5 @@ st.textContent=B+".cbg-card .cbg-h{display:flex;align-items:center;gap:16px}"
 +B+".cbg-lgi{margin-left:auto;display:flex;align-items:center;gap:.7cqw;font:700 1.15cqw Arial,sans-serif;color:#fff;white-space:nowrap;overflow:hidden;min-width:0}"
 +B+".cbg-lgi b{background:#2E9D5B;border-radius:.4cqw;padding:.1cqw .5cqw;font-weight:900;margin-left:.5cqw}"
 +B+".cbg-lgi u{text-decoration:none;opacity:.85;margin-left:.8cqw;font-weight:700}"
-+B+".cbg-lg{display:none!important}";
++B+".cbg-lgi{display:grid!important;grid-template-columns:auto auto;gap:.2cqw 1.6cqw;align-items:center;margin-right:1.5cqw;overflow:visible;font-size:1cqw;line-height:1.1}"+B+".cbg-lgi b{margin-left:0;margin-right:.5cqw;display:inline-block;min-width:3.4cqw;text-align:center}"+B+".cbg-lgi u{margin-left:0}"+B+".cbg-lg{display:none!important}";
 document.head.appendChild(st)})();
