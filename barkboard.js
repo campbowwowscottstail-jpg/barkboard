@@ -70,19 +70,20 @@ function cbpGoing(e,H){var W=(e&&e.rows||[]).filter(function(r){return r.kind===
 var L=cbsOutList(),IC={belong:"BTF",ohd:"OHD",cabin:"CC"},EX={belong:"Belongings to front",ohd:"Operation Happy Dog done",cabin:"Cabin cleaned"};
 var XT=cbsXfToday().slice().sort(function(a,b){return(cbsXfDone(a,N)?1:0)-(cbsXfDone(b,N)?1:0)}),LS=cbsLsList(e).sort(function(a,b){return(N(cbsLsKey(a))?1:0)-(N(cbsLsKey(b))?1:0)});
 window.__cbsLsN=LS.filter(function(x){return!N(cbsLsKey(x))}).length;window.__cbsHasG=!(!XT.length&&!LS.length);
-var h='<div class="cb-frh cbg-h"><span>Boarders going home</span><em>'+W.length+'</em></div><div class="cbg-lg">'+L.map(function(p){return'<span class="cbg-so on">'+IC[p[0]]+"</span> "+EX[p[0]]}).join("<i>\u00B7</i>")+"<b>Green = signed off</b></div>";
+var SH={belong:"Belongings",ohd:"Happy Dog",cabin:"Cabin cleaned"};
+var h='<div class="cb-frh cbg-h"><span>Boarders going home</span><span class="cbg-lgi">'+L.map(function(p){return"<b>"+IC[p[0]]+"</b>"+SH[p[0]]}).join("")+"<u>green = done</u></span><em>"+W.length+"</em></div>";
 var more=XT.length||LS.length;
 if(!W.length&&!more)return h+'<div class="cb-frb"><div class="cb-fre">No boarders leaving today.</div></div>';
 function rowOf(id){return(e.rows||[]).filter(function(r){return String(r.id)===String(id)})[0]}
-function cab(n){var c=cbsCab(n);c=c.replace(/luxury\s*suite\s*/i,"LS ");return/^\d/.test(c)?"C"+c:c}
+function cab(n){var t=String(n||""),m=/(luxury\s*suite|suite|cabin)\s*([0-9]+(?:\s*\/\s*[0-9]+)?)\s*$/i.exec(t);if(m)return(/suite/i.test(m[1])?"LS ":"C")+m[2].replace(/\s+/g,"");var c=cbsCab(n);return/^\d/.test(c)?"C"+c:c}
 function btn(key,lbl,ex){var on=!!N(key);return'<span class="cb-sign cbg-so cbg-sg'+(on?" on":"")+'" data-s="'+cbsEsc(key)+'" title="'+cbsEsc(ex+(on?" (signed "+N(key).i+")":""))+'">'+lbl+"</span>"}
-function who(x){var r=rowOf(x.id)||{},z=cbpSz(r),ini=r.last?" "+String(r.last).trim().charAt(0).toUpperCase()+".":"";return'<span class="cbg-ph">'+H.ph(r.aid,x.dog)+"</span><b>"+cbsEsc(x.dog||"?")+(ini?"<s>"+ini+"</s>":"")+"</b>"+(z?"<i>"+z+"</i>":"")+(window.__cbsSItag&&r.aid?window.__cbsSItag(r.aid):"")}
+function who(x){var r=rowOf(x.id)||{},z=cbpSz(r),ini=r.last?" "+String(r.last).trim().charAt(0).toUpperCase()+".":"";return'<span class="cbg-ph">'+H.ph(r.aid,x.dog)+"</span><b>"+cbsEsc(x.dog||"?")+(ini?"<s>"+ini+"</s>":"")+"</b>"+(z?"<i>"+z+"</i>":"")+""}
 var body="";
 if(W.length){if(more)body+='<div class="cbg-sec gh"><span>Going home today</span><em>'+W.length+"</em></div>";
 body+='<div class="cbg-gl">'+W.map(function(r){var z=cbpSz(r),ini=r.last?" "+String(r.last).trim().charAt(0).toUpperCase()+".":"",tm;
 if(r.out)tm="Out "+A(r.out);else{var pk=cbsPk(r);tm=pk?pk:A(r.end)}
 var so=r.out?'<span class="cbg-ck">\u2713 out</span>':L.map(function(p){var on=!!N("out:"+r.id+":"+p[0]);return'<span class="cbg-so'+(on?" on":"")+'" title="'+cbsEsc(p[1])+'">'+IC[p[0]]+"</span>"}).join("");
-return'<div class="cbg-r'+(r.out?" out":"")+'"><span class="cbg-ph">'+H.ph(r.aid,r.dog)+"</span><b>"+cbsEsc(r.dog||"?")+(ini?"<s>"+ini+"</s>":"")+"</b>"+(z?"<i>"+z+"</i>":"")+(window.__cbsSItag?window.__cbsSItag(r.aid):"")+'<span class="cbg-t">'+cbsEsc(tm)+'</span><span class="cbg-s">'+so+"</span></div>"}).join("")+"</div>"}
+return'<div class="cbg-r'+(r.out?" out":"")+'"><span class="cbg-ph">'+H.ph(r.aid,r.dog)+"</span><b>"+cbsEsc(r.dog||"?")+(ini?"<s>"+ini+"</s>":"")+"</b>"+(z?"<i>"+z+"</i>":"")+""+'<span class="cbg-t">'+cbsEsc(tm)+'</span><span class="cbg-s">'+so+"</span></div>"}).join("")+"</div>"}
 if(XT.length){body+='<div class="cbg-sec mv"><span>Moving cabins</span><em>'+XT.length+'</em><small>MV moved \u00B7 CL cabin cleaned</small></div>'+XT.map(function(x){var dn=cbsXfDone(x,N);return'<div class="cbg-r cbg-xr'+(dn?" out":"")+'">'+who(x)+'<span class="cbg-t cbg-cb mv">'+cbsEsc(cab(x.from)+" \u2192 "+cab(x.to))+'</span><span class="cbg-s">'+btn(cbsXfKey(x,"moved"),"MV","Moved")+btn(cbsXfKey(x,"clean"),"CL","Cabin cleaned")+"</span></div>"}).join("")}
 if(LS.length){body+='<div class="cbg-sec ls"><span>Long stay: clean cabin</span><em>'+LS.length+'</em></div>'+LS.map(function(x){var dn=!!N(cbsLsKey(x));return'<div class="cbg-r cbg-xr'+(dn?" out":"")+'">'+who(x)+'<span class="cbg-t cbg-cb ls">Day '+x.d+(x.t>1?" \u00B7 "+x.k+"/"+x.t:"")+" \u00B7 "+cbsEsc(cab(x.cab))+'</span><span class="cbg-s">'+btn(cbsLsKey(x),"CC","Cabin cleaned")+"</span></div>"}).join("")}
 return h+'<div class="cbg-l">'+body+"</div>"}
@@ -712,7 +713,7 @@ if(ov(bo)||(m&&ov(m))||(l&&ov(l)))return true;var cb=bo.querySelectorAll(".cbp-c
 function fitZ(el,body,cap){var lo=.4,hi=cap;body.style.zoom=hi;if(!ov(body))return;body.style.zoom=lo;if(ov(body))return;for(var s=0;s<9;s++){var m=(lo+hi)/2;body.style.zoom=m;if(ov(body))hi=m;else lo=m}body.style.zoom=Math.floor(lo*100)/100}
 function fitL(el){el.classList.remove("c2");fitK(el,2.1);var k1=parseFloat(el.style.getPropertyValue("--k"))||0;if(k1>=1.2)return;el.classList.add("c2");fitK(el,2.1);var k2=parseFloat(el.style.getPropertyValue("--k"))||0;if(k2<=k1+.05){el.classList.remove("c2");fitK(el,2.1)}}
 function fitN(B){var cs=B.querySelectorAll(".cb-fp");for(var a=0;a<cs.length;a++){var bs=cs[a].querySelectorAll(".cb-fn b");if(!bs.length)continue;var q;for(q=0;q<bs.length;q++)bs[q].style.fontSize="";var base=parseFloat(getComputedStyle(bs[0]).fontSize)||20,f=1,bad=function(){for(var j=0;j<bs.length;j++)if(bs[j].scrollWidth>bs[j].clientWidth+1)return true;return false};while(bad()&&f>.45){f-=.05;for(q=0;q<bs.length;q++)bs[q].style.fontSize=(base*f)+"px"}}}
-function fitF(B){var two=B.querySelector(".cbm-two");if(!two)return;var lf=B.querySelector(".cbp-left");if(lf){var ls=lf.clientWidth+"x"+lf.clientHeight+"x"+lf.textContent.length;if(lf.getAttribute("data-fit")!==ls){fitting=1;try{fitL(lf);lf.setAttribute("data-fit",ls)}catch(e){}fitting=0}}var cs=[[".cbm-two>.cb-card:first-child .cb-frb",1.3],[".cbg-card .cbg-l",1.25],[".cbm-ml .cb-frb",1.5]];
+function fitF(B){var two=B.querySelector(".cbm-two");if(!two)return;var lf=B.querySelector(".cbp-left");if(lf){var ls=lf.clientWidth+"x"+lf.clientHeight+"x"+lf.textContent.length;if(lf.getAttribute("data-fit")!==ls){fitting=1;try{fitL(lf);lf.setAttribute("data-fit",ls)}catch(e){}fitting=0}}var cs=[[".cbm-two>.cb-card:first-child .cb-frb",1.3],[".cbg-card .cbg-l",2.1],[".cbm-ml .cb-frb",1.5]];
 var s=[two.clientWidth,two.clientHeight,two.textContent.length].join("x");if(two.getAttribute("data-fz")===s)return;fitting=1;try{cs.forEach(function(c){var b=B.querySelector(c[0]);if(b)fitZ(b.parentNode,b,c[1])});fitN(B);two.setAttribute("data-fz",s)}catch(e){}fitting=0}
 function fitP(force){var B=document.getElementById("cbw-board");if(B&&B.classList.contains("cbf")&&!B.classList.contains("cbp")&&!fitting){if(force){var t=B.querySelector(".cbm-two");if(t)t.removeAttribute("data-fz")}fitF(B);return}if(!B||!B.classList.contains("cbp")||fitting)return;
 var L=B.querySelector(".cb-layout");if(L){try{B.scrollTop=0;var top=L.getBoundingClientRect().top,mx=innerHeight-top-4;if(mx>200&&L.offsetHeight>mx)L.style.height=Math.floor(mx)+"px"}catch(e){}}
@@ -834,4 +835,14 @@ st.textContent=B+".cbm-two{grid-template-columns:minmax(0,1fr) minmax(0,1.5fr)!i
 +B+".cbg-sec.ls~.cbg-xr .cbg-sg:not(.on){border-color:#B87A2B;color:#854F0B}"
 +B+".cbg-xr .cb-sign{box-sizing:border-box;background:transparent}"
 +B+".cbg-xr .cb-sign.on small{display:none}";
+document.head.appendChild(st)})();
+
+;(function(){var st=document.createElement("style");st.id="cbv45b-css";
+var B="html body #cbw-board.cbf ";
+st.textContent=B+".cbg-card .cbg-h{display:flex;align-items:center;gap:16px}"
++B+".cbg-card .cbg-h>span:first-child{flex:none}"
++B+".cbg-lgi{margin-left:auto;display:flex;align-items:center;gap:.7cqw;font:700 1.15cqw Arial,sans-serif;color:#fff;white-space:nowrap;overflow:hidden;min-width:0}"
++B+".cbg-lgi b{background:#2E9D5B;border-radius:.4cqw;padding:.1cqw .5cqw;font-weight:900;margin-left:.5cqw}"
++B+".cbg-lgi u{text-decoration:none;opacity:.85;margin-left:.8cqw;font-weight:700}"
++B+".cbg-lg{display:none!important}";
 document.head.appendChild(st)})();
