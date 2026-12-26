@@ -472,7 +472,7 @@ var a=document.querySelectorAll(".cb-pmh");for(var i=0;i<a.length;i++)a[i].class
 ;(function(){try{
 if(window.cbFitInit)return;window.cbFitInit=1;
 var busy=0,sig="";
-var V=[["--zt",.5,1.3],["--zi",.5,2],["--zb",.5,1.8],["--ze",.5,2.2]];
+var V=[["--zt",.5,1.3],["--zi",.5,1.2],["--zb",.5,1.8],["--ze",.5,2.2]];
 var st=document.createElement("style");st.id="cbfit-css";
 var N="#cbw-board:not(.cbf) ";
 st.textContent="#cbw-board{scrollbar-width:none}#cbw-board::-webkit-scrollbar{display:none}"
